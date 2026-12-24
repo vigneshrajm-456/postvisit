@@ -149,20 +149,22 @@ def _verify_supabase_token(token: str) -> Dict[str, Any]:
 def _extract_role_from_payload(payload: Dict[str, Any]) -> str:
     """
     Extracts the user role from a verified Supabase JWT payload.
-    Supabase stores custom claims in app_metadata.role or user_metadata.role.
+
+    Only app_metadata.role is trusted: it can be set only with the service-role key
+    (scripts/seed_demo.py). user_metadata is editable by the signed-in user through
+    supabase.auth.updateUser(), so reading the role from it let any patient make
+    themselves a doctor. The top-level "role" claim is Supabase's Postgres role
+    ("authenticated"), not an app role, so it is not used either.
     Falls back to 'patient' if no role claim is present.
     """
-    # Try app_metadata first (server-set, more trusted)
     app_meta = payload.get("app_metadata", {}) or {}
     user_meta = payload.get("user_metadata", {}) or {}
-
-    role = (
-        app_meta.get("role")
-        or user_meta.get("role")
-        or payload.get("role")  # Some Supabase configs put it at top level
-        or "patient"
-    ).lower().strip()
-    return role
+    if user_meta.get("role") and user_meta.get("role") != app_meta.get("role"):
+        logger.warning(
+            "Ignoring user_metadata.role=%r for sub=%s (only app_metadata.role is trusted)",
+            user_meta.get("role"), payload.get("sub"),
+        )
+    return str(app_meta.get("role") or "patient").lower().strip()
 
 
 def _extract_user_id_from_payload(payload: Dict[str, Any]) -> str:
