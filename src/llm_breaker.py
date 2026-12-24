@@ -2,7 +2,7 @@
 PostVisit AI - circuit breaker per LLM provider (docs/reliability.md, section 3.5).
 
 Without it, every consultation during a provider outage waits through that provider's
-timeout first (30 s for Groq, 120 s for NVIDIA) before moving on. With it, after
+timeout first (20 s for Groq, 30 s for Cloudflare) before moving on. With it, after
 FAILURE_THRESHOLD failures within WINDOW_SECONDS the provider is skipped for
 OPEN_SECONDS; then one trial request is let through (half-open): success closes the
 breaker, failure opens it again.

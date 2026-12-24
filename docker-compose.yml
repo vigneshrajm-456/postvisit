@@ -1,7 +1,7 @@
 # PostVisit AI on one Docker host (docs/reliability.md, section 3).
 #
 #   browser -> proxy (Caddy: TLS, 100 MB body limit) -> api -> Supabase
-#                                                      api -> workflow_jobs <- worker -> Groq / NVIDIA
+#                                                      api -> workflow_jobs <- worker -> Groq / Cloudflare
 #
 # Needs: .env with SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET and the LLM keys;
 # Supabase migrations 001-008 applied. Start: docker compose up -d --build

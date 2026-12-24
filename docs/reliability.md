@@ -11,7 +11,7 @@ build order (section 7), and what was measured before and after. Measurements:
 ```
 browser -> proxy (Caddy: TLS, 100 MB body limit, routes to a ready API)
              -> api (FastAPI)          -> Supabase (records, storage, workflow_jobs)
-             -> worker (job loop)      -> workflow_jobs, Groq -> NVIDIA -> rule-based fallback
+             -> worker (job loop)      -> workflow_jobs, Groq -> Cloudflare Workers AI -> rule-based fallback
 api and worker share the uploads volume; restart: unless-stopped
 ```
 
@@ -34,10 +34,12 @@ out of scope (design section 8).
 
 ### Why a time budget as well as the breaker
 
-With one worker, calls to a hanging Groq fail once per 30 s timeout, so the breaker's "5 failures in
-60 s" is never reached by one clinic's traffic: every consultation would still wait 30 s for Groq and
-then up to 150 s for NVIDIA. The chain's 90 s budget caps that wait whatever the breaker does: when
-every provider hangs, the rule-based extraction and summary start within 90 s. The breaker still
+With one worker, calls to a hanging Groq fail once per 20 s timeout, so the breaker's "5 failures in
+60 s" is never reached by one clinic's traffic: every consultation would still wait 20 s for Groq and
+then up to 30 s for Cloudflare. The chain's 55 s budget caps that wait whatever the breaker does: when
+every provider hangs, the rule-based extraction and summary start within 55 s. (Until 2026-12-24 the
+fallback was NVIDIA, with a 150 s timeout and a 90 s budget; it was replaced because it took 50-77 s
+per extraction. The measurements below that mention NVIDIA are from that setup. The breaker still
 matters when several consultations or chat questions arrive together during an outage.
 
 ## Measured before and after

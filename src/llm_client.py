@@ -28,10 +28,28 @@ PROVIDER_URLS = {
     "groq": "https://api.groq.com/openai/v1/chat/completions",
     "openai": "https://api.openai.com/v1/chat/completions",
     "nvidia": "https://integrate.api.nvidia.com/v1/chat/completions",
+    # Cloudflare Workers AI, OpenAI-compatible endpoint; {account_id} is CLOUDFLARE_ACCOUNT_ID.
+    "cloudflare": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions",
 }
 # meta/llama-3.3-70b-instruct was retired on NVIDIA's API (HTTP 410, Dec 2026).
+# NVIDIA is no longer in the default chain (too slow: 50-77 s per extraction), but the
+# client can still call it for experiments.
 DEFAULT_NVIDIA_MODEL = "qwen/qwen4-35b-a3b"
 DEFAULT_NVIDIA_TIMEOUT_SECONDS = 120.0
+
+# Two LLM layers: Groq (primary), then Cloudflare Workers AI (fallback), then the
+# extractor's rule-based backup. Measured on the Step C Tamil transcript (2026-12-24):
+# Groq 2-6 s; Cloudflare @cf/qwen/qwen3.8-27b 13.9 s with thinking off (thinking on:
+# no answer within 120 s), all 3 medications correct, ~286 Neurons per extraction
+# (free tier: 10,000 Neurons a day, about 35 extractions).
+DEFAULT_PRIMARY_TIMEOUT_SECONDS = 20.0
+DEFAULT_CLOUDFLARE_MODEL = "@cf/qwen/qwen3.8-27b"
+DEFAULT_CLOUDFLARE_TIMEOUT_SECONDS = 30.0
+
+# Phrases in a 429 body that mean the quota is gone for the day (Groq: "per day";
+# Cloudflare Workers AI free tier: daily Neuron allocation). Retrying cannot succeed,
+# so the chain moves on at once.
+_DAILY_QUOTA_MARKERS = ("per day", "daily", "allocation")
 
 
 class LLMClient:
@@ -106,7 +124,7 @@ class LLMClient:
                 max_retries=max_retries,
                 timeout=timeout
             )
-        elif self.provider in ["openai", "groq", "nvidia", "custom"]:
+        elif self.provider in ["openai", "groq", "nvidia", "cloudflare", "custom"]:
             return self._generate_openai_compatible_json(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
@@ -239,9 +257,10 @@ class LLMClient:
                         break
                     return self._parse_json_text(raw_text)
 
-                if response.status_code == 429 and "per day" in response.text:
-                    # Daily quota exhausted: retrying cannot succeed today. Fail fast
-                    # so the provider chain moves on to the next provider.
+                if response.status_code == 429 and any(m in response.text.lower() for m in _DAILY_QUOTA_MARKERS):
+                    # Daily quota exhausted (Groq) or daily free allocation used up
+                    # (Cloudflare): retrying cannot succeed today. Fail fast so the
+                    # provider chain moves on to the next provider.
                     last_error = f"API Error (HTTP 429, daily quota): {response.text[:200]}"
                     break
 
@@ -339,8 +358,8 @@ class LLMClient:
 
 
 # Time budget for one call through the whole provider chain, and the least time worth
-# giving a provider (docs/reliability.md, section 3.5).
-DEFAULT_CHAIN_BUDGET_SECONDS = 90.0
+# giving a provider (docs/reliability.md, section 3.5). 20 s Groq + 30 s Cloudflare + margin.
+DEFAULT_CHAIN_BUDGET_SECONDS = 55.0
 MIN_PROVIDER_SECONDS = 5.0
 
 
@@ -356,8 +375,8 @@ class LLMProviderChain:
     Ordered list of LLM providers: the first that answers wins.
 
     Built from the environment by build_llm_chain(): the primary provider from
-    LLM_PROVIDER / LLM_MODEL / LLM_API_KEY (Groq by default), then NVIDIA when
-    NVIDIA_API_KEY is set (model NVIDIA_MODEL, default DEFAULT_NVIDIA_MODEL).
+    LLM_PROVIDER / LLM_MODEL / LLM_API_KEY (Groq by default), then Cloudflare
+    Workers AI when CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are both set.
 
     generate_json_with_meta() returns the parsed JSON plus which provider and
     model produced it, so callers can record provenance. Nothing is stored on
@@ -421,29 +440,41 @@ class LLMProviderChain:
         raise RuntimeError(f"All LLM providers failed: {errors}")
 
 
+def _env_seconds(name: str, default: float) -> float:
+    try:
+        return float(os.getenv(name) or default)
+    except ValueError:
+        return default
+
+
 def build_llm_chain() -> LLMProviderChain:
-    """Primary provider from the environment, then NVIDIA if NVIDIA_API_KEY is set."""
+    """
+    Two LLM layers: the primary provider from the environment (Groq by default,
+    timeout LLM_TIMEOUT_SECONDS, default 20 s), then Cloudflare Workers AI when
+    CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are both set (timeout
+    CLOUDFLARE_TIMEOUT_SECONDS, default 30 s). When both fail, the extractor's
+    rule-based backup runs and labels the record.
+    """
     clients: List[LLMClient] = []
     try:
-        clients.append(LLMClient())
+        clients.append(LLMClient(timeout=_env_seconds("LLM_TIMEOUT_SECONDS", DEFAULT_PRIMARY_TIMEOUT_SECONDS)))
     except ValueError as exc:
         logger.warning("Primary LLM provider not configured: %s", exc)
-    nvidia_key = os.getenv("NVIDIA_API_KEY", "")
-    if nvidia_key:
-        thinking = os.getenv("NVIDIA_THINKING", "").strip().lower()
-        extra = {}
-        if thinking in ("off", "false", "0", "no"):
-            extra = {"chat_template_kwargs": {"enable_thinking": False}}
-        elif thinking in ("on", "true", "1", "yes"):
-            extra = {"chat_template_kwargs": {"enable_thinking": True}}
-        try:
-            nv_timeout = float(os.getenv("NVIDIA_TIMEOUT_SECONDS") or DEFAULT_NVIDIA_TIMEOUT_SECONDS)
-        except ValueError:
-            nv_timeout = DEFAULT_NVIDIA_TIMEOUT_SECONDS
-        clients.append(LLMClient(provider="nvidia",
-                                 model=os.getenv("NVIDIA_MODEL") or DEFAULT_NVIDIA_MODEL,
-                                 api_key=nvidia_key,
-                                 base_url=os.getenv("NVIDIA_BASE_URL") or PROVIDER_URLS["nvidia"],
-                                 timeout=nv_timeout,
-                                 extra_payload=extra))
+
+    cf_account = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
+    cf_token = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
+    if cf_account and cf_token:
+        # Qwen on Workers AI "thinks" by default and then did not answer within 120 s;
+        # with thinking off it answered in 13.9 s. CLOUDFLARE_THINKING=on turns it back on.
+        thinking_on = os.getenv("CLOUDFLARE_THINKING", "").strip().lower() in ("on", "true", "1", "yes")
+        clients.append(LLMClient(
+            provider="cloudflare",
+            model=os.getenv("CLOUDFLARE_MODEL") or DEFAULT_CLOUDFLARE_MODEL,
+            api_key=cf_token,
+            base_url=PROVIDER_URLS["cloudflare"].format(account_id=cf_account),
+            timeout=_env_seconds("CLOUDFLARE_TIMEOUT_SECONDS", DEFAULT_CLOUDFLARE_TIMEOUT_SECONDS),
+            extra_payload={"chat_template_kwargs": {"enable_thinking": thinking_on}},
+        ))
+    elif cf_account or cf_token:
+        logger.warning("Cloudflare fallback disabled: set both CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.")
     return LLMProviderChain(clients)

@@ -31,39 +31,53 @@ def _fail(**kw):
 
 
 def test_chain_falls_back_and_reports_provider():
-    chain = LLMProviderChain([_client("groq", _fail), _client("nvidia", lambda **kw: {"ok": 1})])
+    chain = LLMProviderChain([_client("groq", _fail), _client("cloudflare", lambda **kw: {"ok": 1})])
     data, meta = chain.generate_json_with_meta("sys", "user")
     assert data == {"ok": 1}
-    assert meta["provider"] == "nvidia" and meta["model"] == "nvidia-model"
+    assert meta["provider"] == "cloudflare" and meta["model"] == "cloudflare-model"
     assert meta["failed_providers"][0]["provider"] == "groq"
 
 
 def test_chain_raises_when_all_fail():
-    chain = LLMProviderChain([_client("groq", _fail), _client("nvidia", _fail)])
+    chain = LLMProviderChain([_client("groq", _fail), _client("cloudflare", _fail)])
     with pytest.raises(RuntimeError, match="All LLM providers failed"):
         chain.generate_json("sys", "user")
 
 
-def test_build_chain_adds_nvidia_only_when_key_set(monkeypatch):
+CF = {"CLOUDFLARE_ACCOUNT_ID": "acct123", "CLOUDFLARE_API_TOKEN": "cf-test"}
+
+
+def test_build_chain_is_groq_then_cloudflare(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "primary")
-    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    monkeypatch.delenv("CLOUDFLARE_ACCOUNT_ID", raising=False)
+    monkeypatch.delenv("CLOUDFLARE_API_TOKEN", raising=False)
+    monkeypatch.setenv("NVIDIA_API_KEY", "nv")  # no longer part of the chain
     assert [c.provider for c in build_llm_chain().clients] == ["groq"]
-    monkeypatch.setenv("NVIDIA_API_KEY", "nv")
+    for k, v in CF.items():
+        monkeypatch.setenv(k, v)
     chain = build_llm_chain()
-    assert [c.provider for c in chain.clients] == ["groq", "nvidia"]
-    assert "integrate.api.nvidia.com" in chain.clients[1].base_url
+    assert [c.provider for c in chain.clients] == ["groq", "cloudflare"]
+    assert chain.clients[1].base_url == (
+        "https://api.cloudflare.com/client/v4/accounts/acct123/ai/v1/chat/completions")
+
+
+def test_cloudflare_needs_both_settings(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "primary")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct123")
+    monkeypatch.delenv("CLOUDFLARE_API_TOKEN", raising=False)
+    assert [c.provider for c in build_llm_chain().clients] == ["groq"]
 
 
 def test_extraction_records_llm_provenance(monkeypatch):
-    chain = LLMProviderChain([_client("groq", _fail), _client("nvidia", lambda **kw: GOOD)])
+    chain = LLMProviderChain([_client("groq", _fail), _client("cloudflare", lambda **kw: GOOD)])
     monkeypatch.setattr(mx, "_LLM_CLIENT", chain)
     rec = mx.extract_medical_record(TRANSCRIPT)["medical_information"]
     assert rec["extraction_provenance"]["method"] == "llm"
-    assert rec["extraction_provenance"]["provider"] == "nvidia"
+    assert rec["extraction_provenance"]["provider"] == "cloudflare"
 
 
 def test_extraction_labels_rule_based_fallback(monkeypatch):
-    chain = LLMProviderChain([_client("groq", _fail), _client("nvidia", _fail)])
+    chain = LLMProviderChain([_client("groq", _fail), _client("cloudflare", _fail)])
     monkeypatch.setattr(mx, "_LLM_CLIENT", chain)
     rec = mx.extract_medical_record(TRANSCRIPT)["medical_information"]
     assert rec["extraction_provenance"]["method"] == "rule_based_fallback"
@@ -71,34 +85,64 @@ def test_extraction_labels_rule_based_fallback(monkeypatch):
     assert "rule-based fallback" in rec["uncertain_items"][0]
 
 
-class NvidiaSettingsTests(unittest.TestCase):
-    def _nvidia(self, env):
+class CloudflareSettingsTests(unittest.TestCase):
+    def _chain(self, env):
         from unittest.mock import patch
-        from src.llm_client import build_llm_chain
-        base = {"NVIDIA_API_KEY": "nv-test", "LLM_API_KEY": "gq-test", "LLM_PROVIDER": "groq"}
+        base = {"LLM_API_KEY": "gq-test", "LLM_PROVIDER": "groq", **CF}
         with patch.dict(os.environ, {**base, **env}, clear=False):
-            return [c for c in build_llm_chain().clients if c.provider == "nvidia"][0]
+            return build_llm_chain().clients
 
-    def test_timeout_thinking_and_base_url_from_env(self):
-        c = self._nvidia({"NVIDIA_TIMEOUT_SECONDS": "150", "NVIDIA_THINKING": "off",
-                          "NVIDIA_BASE_URL": "https://example.invalid/v1/chat/completions",
-                          "NVIDIA_MODEL": "qwen/qwen4-35b-a3b"})
-        self.assertEqual(c.timeout, 150.0)
-        self.assertEqual(c.extra_payload, {"chat_template_kwargs": {"enable_thinking": False}})
-        self.assertEqual(c.base_url, "https://example.invalid/v1/chat/completions")
+    def test_defaults(self):
+        from src.llm_client import (DEFAULT_CLOUDFLARE_MODEL, DEFAULT_CLOUDFLARE_TIMEOUT_SECONDS,
+                                    DEFAULT_PRIMARY_TIMEOUT_SECONDS)
+        groq, cf = self._chain({"CLOUDFLARE_MODEL": "", "CLOUDFLARE_TIMEOUT_SECONDS": "",
+                                "CLOUDFLARE_THINKING": "", "LLM_TIMEOUT_SECONDS": ""})
+        self.assertEqual(groq.timeout, DEFAULT_PRIMARY_TIMEOUT_SECONDS)
+        self.assertEqual((cf.model, cf.timeout), (DEFAULT_CLOUDFLARE_MODEL, DEFAULT_CLOUDFLARE_TIMEOUT_SECONDS))
+        # Thinking off by default: with it on, Qwen gave no answer within 120 s.
+        self.assertEqual(cf.extra_payload, {"chat_template_kwargs": {"enable_thinking": False}})
 
-    def test_defaults_when_unset(self):
-        from src.llm_client import DEFAULT_NVIDIA_MODEL, PROVIDER_URLS
-        c = self._nvidia({"NVIDIA_TIMEOUT_SECONDS": "", "NVIDIA_THINKING": "", "NVIDIA_BASE_URL": "", "NVIDIA_MODEL": ""})
-        self.assertEqual((c.model, c.base_url, c.timeout, c.extra_payload),
-                         (DEFAULT_NVIDIA_MODEL, PROVIDER_URLS["nvidia"], 120.0, {}))
+    def test_settings_from_env(self):
+        groq, cf = self._chain({"CLOUDFLARE_MODEL": "@cf/other/model", "CLOUDFLARE_TIMEOUT_SECONDS": "45",
+                                "CLOUDFLARE_THINKING": "on", "LLM_TIMEOUT_SECONDS": "15"})
+        self.assertEqual((groq.timeout, cf.model, cf.timeout), (15.0, "@cf/other/model", 45.0))
+        self.assertEqual(cf.extra_payload, {"chat_template_kwargs": {"enable_thinking": True}})
+
+    def test_cloudflare_request_has_json_mode_and_thinking_off(self):
+        from unittest.mock import MagicMock, patch
+        cf = self._chain({"CLOUDFLARE_THINKING": ""})[1]
+        ok = MagicMock(status_code=200)
+        ok.json.return_value = {"choices": [{"message": {"content": '{"ok": 1}'}}]}
+        with patch("httpx.Client.post", return_value=ok) as post:
+            self.assertEqual(cf.generate_json("s", "u"), {"ok": 1})
+        body = post.call_args.kwargs["json"]
+        self.assertEqual(body["model"], "@cf/qwen/qwen3.8-27b")
+        self.assertEqual(body["response_format"], {"type": "json_object"})
+        self.assertEqual(body["chat_template_kwargs"], {"enable_thinking": False})
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer cf-test")
+
+    def test_daily_allocation_429_fails_fast(self):
+        from unittest.mock import MagicMock, patch
+        cf = self._chain({})[1]
+        used_up = MagicMock(status_code=429, headers={})
+        used_up.text = '{"errors":[{"code":4006,"message":"you have used up your daily free allocation of 10,000 neurons"}]}'
+        with patch("httpx.Client.post", return_value=used_up) as post, patch("time.sleep") as sleep:
+            with self.assertRaises(RuntimeError):
+                cf.generate_json("s", "u", max_retries=3)
+        self.assertEqual(post.call_count, 1)
+        sleep.assert_not_called()
 
     def test_timeout_is_not_retried(self):
         import httpx
         from unittest.mock import patch
-        from src.llm_client import LLMClient
-        c = LLMClient(provider="nvidia", model="m", api_key="k", base_url="https://x.invalid", timeout=1)
+        c = LLMClient(provider="cloudflare", model="m", api_key="k", base_url="https://x.invalid", timeout=1)
         with patch("httpx.Client.post", side_effect=httpx.ReadTimeout("slow")) as post:
             with self.assertRaises(RuntimeError):
                 c.generate_json("s", "u", max_retries=3)
         self.assertEqual(post.call_count, 1)
+
+
+def test_default_chain_budget_covers_both_layers():
+    from src.llm_client import (DEFAULT_CHAIN_BUDGET_SECONDS, DEFAULT_CLOUDFLARE_TIMEOUT_SECONDS,
+                                DEFAULT_PRIMARY_TIMEOUT_SECONDS)
+    assert DEFAULT_CHAIN_BUDGET_SECONDS >= DEFAULT_PRIMARY_TIMEOUT_SECONDS + DEFAULT_CLOUDFLARE_TIMEOUT_SECONDS
