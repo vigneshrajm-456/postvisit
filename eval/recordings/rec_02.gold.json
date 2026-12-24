@@ -1,27 +1,27 @@
 {
-    "id":  "rec_02",
-    "provenance":  "Scripted role-play read aloud by two volunteers (Speaker 1 = Doctor, Speaker 2 = Patient); fictional roles, no real patient. Consent: to be confirmed in writing by the repo owner.",
-    "language":  "en",
-    "transcript_source":  "rec_02.txt, taken from the reading script; ASSUMES it was read word for word",
-    "medications":  [
-                        {
-                            "name":  "metformin",
-                            "strength":  "500 mg",
-                            "frequency":  "once a day"
-                        },
-                        {
-                            "name":  "amlodipine",
-                            "strength":  "5 mg",
-                            "frequency":  "once a day",
-                            "duration":  "30 days"
-                        },
-                        {
-                            "name":  "paracetamol",
-                            "strength":  "650 mg"
-                        }
-                    ],
-    "tests":  [
-                  "hba1c"
-              ],
-    "follow_up":  "1 month"
+  "id": "rec_02",
+  "provenance": "Scripted role-play: ONE person (the project collaborator who recorded it) voiced both the doctor and the patient; fictional roles, no real patient; recorded with his own consent. Speaker separation is therefore harder and less representative than a real two-person visit.",
+  "language": "en",
+  "transcript_source": "rec_02.txt, taken from the reading script; ASSUMES it was read word for word",
+  "medications": [
+    {
+      "name": "metformin",
+      "strength": "500 mg",
+      "frequency": "once a day"
+    },
+    {
+      "name": "amlodipine",
+      "strength": "5 mg",
+      "frequency": "once a day",
+      "duration": "30 days"
+    },
+    {
+      "name": "paracetamol",
+      "strength": "650 mg"
+    }
+  ],
+  "tests": [
+    "hba1c"
+  ],
+  "follow_up": "1 month"
 }

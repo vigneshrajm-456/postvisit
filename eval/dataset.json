@@ -42,7 +42,7 @@
       "language": "ta",
       "gold_transcript_file": "eval/recordings/rec_01.txt",
       "gold_labels_file": "eval/recordings/rec_01.gold.json",
-      "provenance": "Scripted role-play read aloud by two volunteers (fictional roles, no real patient). 16 kHz mono copy of 20261222_162517.m4a.mp4; audio not committed. Gold = reading script, assumes it was read word for word. Language mapping and written consent to be confirmed by the repo owner."
+      "provenance": "Scripted role-play: ONE person (the project collaborator who recorded it) voiced both the doctor and the patient; fictional roles, no real patient; recorded with his own consent. Speaker separation is therefore harder and less representative than a real two-person visit. 16 kHz mono copy of 20261222_162517.m4a.mp4; audio not committed. Gold = reading script, assumes it was read word for word."
     },
     {
       "id": "rec_02",
@@ -50,7 +50,7 @@
       "language": "en",
       "gold_transcript_file": "eval/recordings/rec_02.txt",
       "gold_labels_file": "eval/recordings/rec_02.gold.json",
-      "provenance": "Scripted role-play read aloud by two volunteers (fictional roles, no real patient). 16 kHz mono copy of 20261222_162825.m4a.mp4; audio not committed. Gold = reading script, assumes it was read word for word. Language mapping and written consent to be confirmed by the repo owner."
+      "provenance": "Scripted role-play: ONE person (the project collaborator who recorded it) voiced both the doctor and the patient; fictional roles, no real patient; recorded with his own consent. Speaker separation is therefore harder and less representative than a real two-person visit. 16 kHz mono copy of 20261222_162825.m4a.mp4; audio not committed. Gold = reading script, assumes it was read word for word."
     }
   ],
   "excluded": [
