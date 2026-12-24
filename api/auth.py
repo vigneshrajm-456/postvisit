@@ -93,14 +93,81 @@ def create_test_jwt(
 # Token verification
 # ---------------------------------------------------------------------------
 
+_ASYMMETRIC_ALGS = ("ES256", "RS256")
+
+
+@lru_cache(maxsize=4)
+def _jwks_client(jwks_url: str) -> "pyjwt.PyJWKClient":
+    # Caches the project's public signing keys; refetched when an unknown key id appears.
+    return pyjwt.PyJWKClient(jwks_url, cache_keys=True, lifespan=3600, timeout=10)
+
+
+def _verify_asymmetric_token(token: str, alg: str) -> Dict[str, Any]:
+    """
+    Verifies a token signed with the project's JWT signing key (ES256 / RS256).
+
+    Supabase projects now sign user tokens with an asymmetric key (the project used for
+    testing signs with ES256); the HS256 shared secret only verifies older tokens. The
+    public keys come from the project's JWKS endpoint, and the issuer must be this
+    project's auth server.
+    """
+    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    if not supabase_url:
+        logger.error("SUPABASE_URL is not configured; cannot verify %s tokens.", alg)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "AUTH_NOT_CONFIGURED",
+                    "message": "Authentication service is not configured on this server."},
+        )
+    try:
+        signing_key = _jwks_client(f"{supabase_url}/auth/v1/.well-known/jwks.json").get_signing_key_from_jwt(token)
+    except pyjwt.PyJWKClientError as e:
+        logger.warning(f"Could not get signing key for JWT: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "INVALID_TOKEN", "message": "Authentication token is invalid or has been tampered with."},
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return pyjwt.decode(
+        token,
+        signing_key.key,
+        algorithms=[alg],
+        issuer=f"{supabase_url}/auth/v1",
+        options={"verify_exp": True, "verify_aud": False},
+    )
+
+
 def _verify_supabase_token(token: str) -> Dict[str, Any]:
     """
     Verifies a Supabase-issued JWT.
-    - Checks signature using SUPABASE_JWT_SECRET (HS256).
-    - Validates expiration.
-    - Returns the decoded payload on success.
-    - Raises HTTPException on any failure.
+    - ES256 / RS256: checked against the project's public signing keys (JWKS).
+    - HS256: checked with SUPABASE_JWT_SECRET (legacy tokens and test tokens).
+    - Any other algorithm (including "none") is rejected.
+    - Validates expiration. Returns the decoded payload; raises HTTPException on failure.
     """
+    try:
+        alg = pyjwt.get_unverified_header(token).get("alg")
+    except pyjwt.InvalidTokenError:
+        alg = None
+    if alg in _ASYMMETRIC_ALGS:
+        try:
+            return _verify_asymmetric_token(token, alg)
+        except HTTPException:
+            raise
+        except pyjwt.ExpiredSignatureError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "TOKEN_EXPIRED", "message": "Your session has expired. Please log in again."},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        except pyjwt.InvalidTokenError as e:
+            logger.warning(f"Invalid {alg} JWT token: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "INVALID_TOKEN", "message": "Authentication token is invalid or has been tampered with."},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
     jwt_secret = get_jwt_secret()
     if not jwt_secret:
         # JWT secret not configured — deny all requests in production.
