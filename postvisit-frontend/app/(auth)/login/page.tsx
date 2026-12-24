@@ -5,10 +5,14 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
 import { Activity, Stethoscope, HeartHandshake, TriangleAlert, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
+import { isSupabaseAuthConfigured, signInWithPassword } from "@/lib/auth/supabase";
 
-// Demo sign-in. There is no real login yet: the API accepts these identities
-// only when it runs with APP_ENV=test, and only from the same computer
-// (api/auth.py). No password is checked, so the page does not ask for one.
+// Two modes:
+// - Real sign-in (NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY set):
+//   email + password checked by Supabase; the API verifies the signed token.
+// - Demo sign-in (not set): the API accepts these identities only when it runs
+//   with APP_ENV=test, and only from the same computer (api/auth.py). No password
+//   is checked, so the page does not ask for one.
 const DEMO_USERS = {
   doctor: { name: "Dr. A. Ramanathan", kind: "demo doctor" },
   patient: { name: "Ananya Patel", kind: "demo patient" },
@@ -18,6 +22,8 @@ export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
   const [role, setRole] = useState<"doctor" | "patient">("doctor");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -25,7 +31,18 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      if (role === "doctor") {
+      if (isSupabaseAuthConfigured) {
+        const session = await signInWithPassword(email, password);
+        if (session.role !== role) {
+          toast.error(
+            `This is a ${session.role} account. Choose the ${session.role === "doctor" ? "Doctor" : "Patient"} Portal tab.`
+          );
+          return;
+        }
+        await login(session.role, session.accessToken, session.userId, session.name);
+        toast.success(`Welcome, ${session.name}`);
+        router.push(session.role === "doctor" ? "/doctor/dashboard" : "/patient/dashboard");
+      } else if (role === "doctor") {
         await login("doctor", undefined, "dr_ramanathan", "Dr. A. Ramanathan");
         toast.success("Welcome back, Dr. Ramanathan");
         router.push("/doctor/dashboard");
@@ -34,8 +51,8 @@ export default function LoginPage() {
         toast.success("Welcome back, Ananya");
         router.push("/patient/dashboard");
       }
-    } catch {
-      toast.error("Failed to authenticate session.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to authenticate session.");
     } finally {
       setIsLoading(false);
     }
@@ -87,10 +104,39 @@ export default function LoginPage() {
 
         {/* Credentials Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="rounded-xl border border-[#E3ECE9] bg-[#F7F9F8] p-3 text-xs text-[#172B28]">
-            You will sign in as <span className="font-semibold">{DEMO_USERS[role].name}</span>{" "}
-            <span className="text-[#5F736F]">({DEMO_USERS[role].kind})</span>.
-          </div>
+          {isSupabaseAuthConfigured ? (
+            <>
+              <div>
+                <label htmlFor="email" className="text-xs font-semibold text-[#172B28] block mb-1">Email</label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full rounded-xl border border-[#E3ECE9] bg-[#F7F9F8] p-3 text-xs text-[#172B28] focus:border-[#0D9488] focus:bg-white focus:outline-none transition"
+                />
+              </div>
+              <div>
+                <label htmlFor="password" className="text-xs font-semibold text-[#172B28] block mb-1">Password</label>
+                <input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="w-full rounded-xl border border-[#E3ECE9] bg-[#F7F9F8] p-3 text-xs text-[#172B28] focus:border-[#0D9488] focus:bg-white focus:outline-none transition"
+                />
+              </div>
+            </>
+          ) : (
+            <div className="rounded-xl border border-[#E3ECE9] bg-[#F7F9F8] p-3 text-xs text-[#172B28]">
+              You will sign in as <span className="font-semibold">{DEMO_USERS[role].name}</span>{" "}
+              <span className="text-[#5F736F]">({DEMO_USERS[role].kind})</span>.
+            </div>
+          )}
 
           <button
             type="submit"
@@ -102,11 +148,13 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Sandbox Badge */}
-        <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-[#5F736F] border-t border-[#E3ECE9] pt-4">
-          <TriangleAlert className="h-4 w-4 shrink-0 text-[#B45309]" />
-          <span>Demo sign-in: no password is checked. Works only on this computer with the API in test mode.</span>
-        </div>
+        {/* Sign-in mode badge */}
+        {!isSupabaseAuthConfigured && (
+          <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-[#5F736F] border-t border-[#E3ECE9] pt-4">
+            <TriangleAlert className="h-4 w-4 shrink-0 text-[#B45309]" />
+            <span>Demo sign-in: no password is checked. Works only on this computer with the API in test mode.</span>
+          </div>
+        )}
       </div>
     </div>
   );
