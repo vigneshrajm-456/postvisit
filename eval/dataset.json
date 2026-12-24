@@ -35,10 +35,32 @@
       "audio": "test5.mp4",
       "language": "ta",
       "provenance": "Synthetic or consented (repo owner). No gold transcript: latency only."
+    },
+    {
+      "id": "rec_01",
+      "audio": "audio/eval/rec_01.wav",
+      "language": "ta",
+      "gold_transcript_file": "eval/recordings/rec_01.txt",
+      "gold_labels_file": "eval/recordings/rec_01.gold.json",
+      "provenance": "Scripted role-play read aloud by two volunteers (fictional roles, no real patient). 16 kHz mono copy of 20261222_162517.m4a.mp4; audio not committed. Gold = reading script, assumes it was read word for word. Language mapping and written consent to be confirmed by the repo owner."
+    },
+    {
+      "id": "rec_02",
+      "audio": "audio/eval/rec_02.wav",
+      "language": "en",
+      "gold_transcript_file": "eval/recordings/rec_02.txt",
+      "gold_labels_file": "eval/recordings/rec_02.gold.json",
+      "provenance": "Scripted role-play read aloud by two volunteers (fictional roles, no real patient). 16 kHz mono copy of 20261222_162825.m4a.mp4; audio not committed. Gold = reading script, assumes it was read word for word. Language mapping and written consent to be confirmed by the repo owner."
     }
   ],
   "excluded": [
-    {"audio": "test2.mp4", "reason": "Same duration (34.45 s) as test_two_speaker_tamil.wav; likely a re-encode of the same recording."},
-    {"audio": "test.wav, audio/test.wav", "reason": "Byte-identical decoded audio to tests/test01.wav."}
+    {
+      "audio": "test2.mp4",
+      "reason": "Same duration (34.45 s) as test_two_speaker_tamil.wav; likely a re-encode of the same recording."
+    },
+    {
+      "audio": "test.wav, audio/test.wav",
+      "reason": "Byte-identical decoded audio to tests/test01.wav."
+    }
   ]
 }

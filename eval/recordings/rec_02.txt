@@ -1,0 +1,13 @@
+DOCTOR: Good morning. Your HbA1c is a bit high, so we need to adjust your sugar medicine.
+PATIENT: Okay doctor. Should I change anything?
+DOCTOR: Take Metformin 500 mg after dinner, once daily.
+PATIENT: After dinner. Got it.
+DOCTOR: Amlodipine 5 mg every morning before breakfast. Take it for thirty days.
+PATIENT: Is that for blood pressure?
+DOCTOR: Yes. Also take Paracetamol 650 mg only when you have fever.
+PATIENT: Okay.
+DOCTOR: Check your BP in the morning and at night. Reduce salt and oily food. Drink at least three litres of water every day.
+PATIENT: Alright.
+DOCTOR: If you have chest pain or breathing difficulty, go to the hospital immediately.
+DOCTOR: Come back for a check-up in one month. Get the HbA1c test before that visit.
+PATIENT: Understood. Thank you, doctor.
