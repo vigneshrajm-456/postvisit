@@ -1,0 +1,496 @@
+{
+  "complete": true,
+  "items_done": 2,
+  "generated_at": "2026-12-24T15:51:48.517064+00:00",
+  "git_commit": "1191123",
+  "hardware": {
+    "processor": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+    "machine": "AMD64",
+    "os": "Windows-10-10.0.26200-SP0",
+    "cpu_count": 8,
+    "device": "cpu"
+  },
+  "asr_model": {
+    "ta": "ai4bharat/indic-conformer-600m-multilingual",
+    "en": "faster-whisper C:\\pv-whisper\\large-v3-turbo"
+  },
+  "llm_model": "qwen/qwen3.8-27b",
+  "llm_provider": "groq",
+  "llm_fallback": "nvidia qwen/qwen4-35b-a3b",
+  "storage": "in-memory (no Supabase writes)",
+  "asr_model_warm_load_seconds": 36.88,
+  "metric_definitions": "PostVisit AI - evaluation metrics used by scripts/step_d_metrics.py.\n\nDefinitions (stated in every report so the numbers can be read correctly):\n\n- normalize(): Unicode NFC, lower case, punctuation and symbols removed\n  (Unicode categories P* and S*), whitespace collapsed. Combining marks (M*),\n  which Tamil vowel signs use, are kept.\n- WER: word-level Levenshtein distance / number of reference words, after\n  normalize(). Words are whitespace-split, so agglutinative Tamil words count\n  as single long words.\n- CER: character-level Levenshtein distance / number of reference characters,\n  after normalize() with all spaces removed, so word segmentation is not\n  penalised.\n- Medication precision/recall: an extracted medication matches a gold one when\n  their normalised names are equal or one contains the other. Each gold item\n  matches at most once.\n- Strength accuracy: share of matched medications whose strength (number plus\n  unit, e.g. \"650 mg\") equals the gold strength after normalisation.\n- Unsupported medication (\"hallucination\"): an extracted medication with at\n  least one flag from the product's own guard,\n  src/guardrails/grounding_guardrail.py: its supporting sentence is missing or\n  not in the transcript, its name is not said in that sentence (cross-script\n  consonant-skeleton match), or its strength number is not said in it. These\n  are the same flags that block doctor sign-off.",
+  "dataset": {
+    "items_run": 2,
+    "items_missing_audio": [
+      "csv_test01",
+      "csv_test02",
+      "csv_test03",
+      "csv_test04",
+      "csv_test05",
+      "csv_test06",
+      "csv_test07",
+      "csv_test08",
+      "csv_test09",
+      "csv_test10",
+      "csv_test11",
+      "csv_test12",
+      "csv_test13",
+      "csv_test14",
+      "csv_test15",
+      "csv_test16",
+      "csv_test17",
+      "csv_test18",
+      "csv_test19",
+      "csv_test20",
+      "en_synthetic_01"
+    ],
+    "excluded": [
+      {
+        "audio": "test2.mp4",
+        "reason": "Same duration (34.45 s) as test_two_speaker_tamil.wav; likely a re-encode of the same recording."
+      },
+      {
+        "audio": "test.wav, audio/test.wav",
+        "reason": "Byte-identical decoded audio to tests/test01.wav."
+      }
+    ]
+  },
+  "failures": [],
+  "accuracy_by_language": {
+    "en": {
+      "items_completed": 1,
+      "items_with_gold_transcript": 1,
+      "wer_mean": 0.1167,
+      "cer_mean": 0.0664,
+      "items_extracted_by_llm": 1,
+      "items_extracted_by_fallback": 0,
+      "items_with_gold_medications": 1,
+      "medication_precision_micro": 1.0,
+      "medication_recall_micro": 0.6667,
+      "strength_accuracy_micro": 1.0,
+      "extracted_medications": 3,
+      "unsupported_medications": 1,
+      "unsupported_medications_per_consultation": 1.0
+    },
+    "ta": {
+      "items_completed": 1,
+      "items_with_gold_transcript": 1,
+      "wer_mean": 0.4425,
+      "cer_mean": 0.3216,
+      "items_extracted_by_llm": 1,
+      "items_extracted_by_fallback": 0,
+      "items_with_gold_medications": 1,
+      "medication_precision_micro": 0.6667,
+      "medication_recall_micro": 0.6667,
+      "strength_accuracy_micro": 0.5,
+      "extracted_medications": 3,
+      "unsupported_medications": 2,
+      "unsupported_medications_per_consultation": 2.0
+    }
+  },
+  "latency_seconds": {
+    "n": 2,
+    "end_to_end": {
+      "p50": 47.501,
+      "p95": 73.717,
+      "max": 76.63
+    },
+    "per_stage": {
+      "UPLOAD_HTTP": {
+        "p50": 0.114,
+        "p95": 0.159
+      },
+      "VALIDATING_INPUT": {
+        "p50": 0.005,
+        "p95": 0.007
+      },
+      "PROCESSING_AUDIO": {
+        "p50": 0.075,
+        "p95": 0.112
+      },
+      "TRANSCRIBING": {
+        "p50": 43.387,
+        "p95": 70.23
+      },
+      "VALIDATING_TRANSCRIPT": {
+        "p50": 0.002,
+        "p95": 0.002
+      },
+      "EXTRACTING_MEDICAL_DATA": {
+        "p50": 2.554,
+        "p95": 2.944
+      },
+      "VALIDATING_MEDICAL_DATA": {
+        "p50": 0.094,
+        "p95": 0.165
+      },
+      "PERSISTING_RESULT": {
+        "p50": 0.0,
+        "p95": 0.0
+      }
+    },
+    "real_time_factor": {
+      "p50": 0.983,
+      "p95": 1.575
+    }
+  },
+  "items": [
+    {
+      "id": "rec_01",
+      "language": "ta",
+      "audio": "audio/eval/rec_01.wav",
+      "category": null,
+      "provenance": "Scripted role-play: ONE person (the project collaborator who recorded it) voiced both the doctor and the patient; fictional roles, no real patient; recorded with his own consent. Speaker separation is therefore harder and less representative than a real two-person visit. 16 kHz mono copy of 20261222_162517.m4a.mp4; audio not committed. Gold = reading script, assumes it was read word for word.",
+      "gold_transcript": "வணக்கம். இன்னிக்கு உங்க sugar report பார்த்தேன். HbA1c கொஞ்சம் high-ஆ இருக்கு. சரிங்க டாக்டர். மருந்து எதுவும் மாத்தணுமா? Metformin 500 mg இரவு உணவுக்குப் பிறகு தினமும் எடுத்துக்கொள்ளுங்கள். சரி. இரவு சாப்பாட்டுக்கு அப்புறம். ஆமா. Amlodipine 5 mg தினமும் காலை உணவுக்கு முன் எடுத்துக்கொள்ள வேண்டும். BP மாத்திரையா? அது எத்தனை நாளைக்கு? இந்த மருந்தை முப்பது நாட்களுக்கு தொடர்ந்து எடுத்துக்கொள்ள வேண்டும். சரி. Paracetamol 650 mg காய்ச்சல் வரும் போது மட்டும் எடுத்துக் கொள்ளுங்கள். சரி டாக்டர். BP-ஐ morning மற்றும் night check பண்ணுங்கள். உப்பு மற்றும் எண்ணெய் உணவுகளை குறைத்துக் கொள்ள வேண்டும். தினமும் குறைந்தது மூன்று லிட்டர் தண்ணீர் குடிக்க வேண்டும். சரிங்க. Chest pain அல்லது breathing difficulty இருந்தால் உடனே hospital-க்கு செல்லவும். புரியுது டாக்டர். ஒரு மாதம் கழித்து மீண்டும் check-upக்கு வரவும். அதுக்கு முன்னால் HbA1c test-ஐ செய்து கொள்ளுங்கள். சரி டாக்டர். நன்றி.",
+      "run": {
+        "consultation_id": "69698787-e381-4807-8c97-f28d4dd6a37f",
+        "final_status": "pending_doctor_review",
+        "worker_errors": [],
+        "extraction_path": "llm",
+        "extraction_provenance": {
+          "method": "llm",
+          "provider": "groq",
+          "model": "qwen/qwen3.8-27b",
+          "failed_providers": []
+        },
+        "fallback_reason": [],
+        "error": null,
+        "audio_duration_sec": 56.45,
+        "upload_seconds": 0.164,
+        "end_to_end_seconds": 18.371,
+        "steps": [
+          {
+            "step": "VALIDATING_INPUT",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.007,
+            "error": null
+          },
+          {
+            "step": "PROCESSING_AUDIO",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.116,
+            "error": null
+          },
+          {
+            "step": "TRANSCRIBING",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 13.562,
+            "error": null
+          },
+          {
+            "step": "VALIDATING_TRANSCRIPT",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.002,
+            "error": null
+          },
+          {
+            "step": "EXTRACTING_MEDICAL_DATA",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 2.987,
+            "error": null
+          },
+          {
+            "step": "VALIDATING_MEDICAL_DATA",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.173,
+            "error": null
+          },
+          {
+            "step": "PERSISTING_RESULT",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.0,
+            "error": null
+          }
+        ],
+        "transcript": "வணக்கம் இன்ைக்கு உங்கள் சுகர் ரிப்போர்ட்டை பார்த்தேன் ஹச்பிஏவன்சி கொஞ்சம் ஹையாக இருக்குது சரிங்க டாக்டர் மருந்து எதுவும் மாற்றணுமா மெட்ஃபார்மின் ஃபைவ் ஹண்ட்ரட் எம்ஜி இரவு உணவுக்கு பிறகு தினமும் எடுத்துக்கொள்ளுங்கள் சரி இரவு சாப்பாட்டுக்கு அப்புறம் ஆமாம் ஆம்பர்டை பின் ஃபைவ் எம்ஜி தினமும் காலை உணவுக்கு மூன்ு எடுத்துக்கொள்ள வேண்டும் பிபி மாத்திரியா அது எத்தனை நாளைக்கு இந்த மருந்து முப்பது நாட்களுக்கு தொடர்ந்து எடுத்துக்கொள்ள வேண்டும் சரி போரசிட்டமால் நநூற்றி ஐம்பது எம்ஜி காய்ச்சல் வரும்போது மட்டும் எடுத்துக்கொள்ளுங்கள் சரி டாக்டர் படிபி மார்னிங் மற்றும் நைட் செக் பண்ணுங்கள் உப்பு மற்றும் எண்ணெய் உணவுகளை கொறைத்துக்க கொள்ள வேணண்டும் தினமும் குறைந்தது மூன்று லிட்டர் தண்ணீர் குடிக்க வேண்டும் சரிங்க செஸ்ட்டு பெயின் அல்லது ப்ரீதிிங் டிஃபிகல்ட்டி இருந்தால் உடனே ஹாஸ்பிட்டலுக்கு செல்லவும் புரியுது டாக்டர் ஒரு மாதம் கழித்து மீண்டும் செக்கப்கு வரும் அதுக்கு முன்னால் ஹெச்பிஏவன்சி டெஸ்ட்டை செய்து கொள்ளுங்கள் சரி டாக்டர் நன்றி",
+        "medications": [
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "dose": "1 tablet",
+            "route": "oral",
+            "frequency": "once daily",
+            "specific_schedule": [
+              "night"
+            ],
+            "timing": "after dinner",
+            "duration": "30 days",
+            "source_speaker": "Doctor",
+            "source_text": "மெட்ஃபார்மின் ஃபைவ் ஹண்ட்ரட் எம்ஜி இரவு உணவுக்கு பிறகு தினமும் எடுத்துக்கொள்ளுங்கள்... இந்த மருந்து முப்பது நாட்களுக்கு தொடர்ந்து எடுத்துக்கொள்ள வேண்டும்",
+            "source_start": 6.0,
+            "source_end": 26.0
+          },
+          {
+            "name": "Ambertai",
+            "strength": "5 mg",
+            "dose": "1 tablet",
+            "route": "oral",
+            "frequency": "once daily",
+            "specific_schedule": [
+              "morning"
+            ],
+            "timing": "before breakfast",
+            "duration": "30 days",
+            "source_speaker": "Doctor",
+            "source_text": "ஆம்பர்டை பின் ஃபைவ் எம்ஜி தினமும் காலை உணவுக்கு மூன்ு எடுத்துக்கொள்ள வேண்டும்... இந்த மருந்து முப்பது நாட்களுக்கு தொடர்ந்து எடுத்துக்கொள்ள வேண்டும்",
+            "source_start": 6.0,
+            "source_end": 26.0
+          },
+          {
+            "name": "Paracetamol",
+            "strength": "500 mg",
+            "dose": "1 tablet",
+            "route": "oral",
+            "frequency": "as needed",
+            "specific_schedule": null,
+            "timing": null,
+            "duration": null,
+            "source_speaker": "Doctor",
+            "source_text": "போரசிட்டமால் நநூற்றி ஐம்பது எம்ஜி காய்ச்சல் வரும்போது மட்டும் எடுத்துக்கொள்ளுங்கள்",
+            "source_start": 26.0,
+            "source_end": 31.0
+          }
+        ],
+        "unsupported_items_flagged_by_app": [
+          {
+            "id": "ambertai:spelling",
+            "medication_index": 1,
+            "medication_name": "Ambertai",
+            "check": "spelling",
+            "reason": "'Ambertai' is not in PostVisit's medicine list. Check the spelling against the recording; it may be misheard, or a medicine the list does not have.",
+            "suggestions": []
+          },
+          {
+            "id": "paracetamol:strength",
+            "medication_index": 2,
+            "medication_name": "Paracetamol",
+            "check": "strength",
+            "reason": "Paracetamol: strength '500 mg' is not said in its supporting sentence.",
+            "value": "500 mg"
+          },
+          {
+            "id": "metformin:duration",
+            "medication_index": 0,
+            "medication_name": "Metformin",
+            "check": "duration",
+            "value": "30 days",
+            "reason": "'30 days' is said once in the recording, right after Ambertai. Check whether it applies to Metformin."
+          }
+        ],
+        "rate_limited_reruns": 0
+      },
+      "scores": {
+        "wer": 0.4425,
+        "cer": 0.3216,
+        "medications": {
+          "true_positives": 2,
+          "predicted": 3,
+          "gold": 3,
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "strength_correct": 1,
+          "strength_total": 2,
+          "strength_accuracy": 0.5,
+          "false_positive_names": [
+            "Ambertai"
+          ],
+          "missed_names": [
+            "amlodipine"
+          ]
+        },
+        "extracted_medication_count": 3,
+        "unsupported_medications": [
+          {
+            "name": "Ambertai",
+            "reasons": [
+              "'Ambertai' is not in PostVisit's medicine list. Check the spelling against the recording; it may be misheard, or a medicine the list does not have."
+            ]
+          },
+          {
+            "name": "Paracetamol",
+            "reasons": [
+              "Paracetamol: strength '500 mg' is not said in its supporting sentence."
+            ]
+          }
+        ],
+        "unsupported_medication_count": 2
+      }
+    },
+    {
+      "id": "rec_02",
+      "language": "en",
+      "audio": "audio/eval/rec_02.wav",
+      "category": null,
+      "provenance": "Scripted role-play: ONE person (the project collaborator who recorded it) voiced both the doctor and the patient; fictional roles, no real patient; recorded with his own consent. Speaker separation is therefore harder and less representative than a real two-person visit. 16 kHz mono copy of 20261222_162825.m4a.mp4; audio not committed. Gold = reading script, assumes it was read word for word.",
+      "gold_transcript": "Good morning. Your HbA1c is a bit high, so we need to adjust your sugar medicine. Okay doctor. Should I change anything? Take Metformin 500 mg after dinner, once daily. After dinner. Got it. Amlodipine 5 mg every morning before breakfast. Take it for thirty days. Is that for blood pressure? Yes. Also take Paracetamol 650 mg only when you have fever. Okay. Check your BP in the morning and at night. Reduce salt and oily food. Drink at least three litres of water every day. Alright. If you have chest pain or breathing difficulty, go to the hospital immediately. Come back for a check-up in one month. Get the HbA1c test before that visit. Understood. Thank you, doctor.",
+      "run": {
+        "consultation_id": "74a478d6-24f2-41c9-a282-d36e1017dc71",
+        "final_status": "pending_doctor_review",
+        "worker_errors": [],
+        "extraction_path": "llm",
+        "extraction_provenance": {
+          "method": "llm",
+          "provider": "groq",
+          "model": "qwen/qwen3.8-27b",
+          "failed_providers": []
+        },
+        "fallback_reason": [],
+        "error": null,
+        "audio_duration_sec": 46.7,
+        "upload_seconds": 0.063,
+        "end_to_end_seconds": 76.63,
+        "steps": [
+          {
+            "step": "VALIDATING_INPUT",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.002,
+            "error": null
+          },
+          {
+            "step": "PROCESSING_AUDIO",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.034,
+            "error": null
+          },
+          {
+            "step": "TRANSCRIBING",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 73.213,
+            "error": null
+          },
+          {
+            "step": "VALIDATING_TRANSCRIPT",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.002,
+            "error": null
+          },
+          {
+            "step": "EXTRACTING_MEDICAL_DATA",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 2.122,
+            "error": null
+          },
+          {
+            "step": "VALIDATING_MEDICAL_DATA",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.016,
+            "error": null
+          },
+          {
+            "step": "PERSISTING_RESULT",
+            "status": "completed",
+            "attempt": 1,
+            "seconds": 0.0,
+            "error": null
+          }
+        ],
+        "transcript": "Good morning, your HPA1C is a bit high so we need to adjust your sugar medicine. Ok doctor, should I change anything? Take metformin 500 mg after dinner once daily. After dinner, got it. I am going to open 500 mg every morning before breakfast. Take it for 30 days. Is that for blood pressure? Yes, also take paracetamon 650 mg only when you have fever. Ok, check your BP in the morning and at night, reduce salt and oily food, drink at least 3 litres of water every day. Alright, if you have chest pain or breathing difficulty, you go to the hospital immediately. Come back for a check up in one month, get the SBMC test before that visit. Understood. Thank you doctor.",
+        "medications": [
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "dose": "1 tablet",
+            "route": "oral",
+            "frequency": "once daily",
+            "specific_schedule": null,
+            "timing": "after dinner",
+            "duration": "30 days",
+            "source_speaker": "Doctor",
+            "source_text": "Take metformin 500 mg after dinner once daily. ... Take it for 30 days.",
+            "source_start": 0.0,
+            "source_end": 21.0
+          },
+          {
+            "name": "Paracetamol",
+            "strength": "650 mg",
+            "dose": "1 tablet",
+            "route": "oral",
+            "frequency": "as needed",
+            "specific_schedule": null,
+            "timing": null,
+            "duration": null,
+            "source_speaker": "Doctor",
+            "source_text": "also take paracetamon 650 mg only when you have fever.",
+            "source_start": 21.0,
+            "source_end": 21.0
+          },
+          {
+            "name": null,
+            "strength": "500 mg",
+            "dose": null,
+            "route": null,
+            "frequency": null,
+            "specific_schedule": null,
+            "timing": null,
+            "duration": null,
+            "source_speaker": "Doctor",
+            "source_text": "it. I am going to open 500 mg every morning before breakfast. Take it",
+            "source_start": null,
+            "source_end": null
+          }
+        ],
+        "unsupported_items_flagged_by_app": [
+          {
+            "id": "unnamed-3:spelling",
+            "medication_index": 2,
+            "medication_name": null,
+            "check": "spelling",
+            "reason": "No medicine name was heard for this dose. Type the medicine's name, or remove it; it cannot be signed off without a name.",
+            "suggestions": []
+          },
+          {
+            "id": "metformin:duration",
+            "medication_index": 0,
+            "medication_name": "Metformin",
+            "check": "duration",
+            "value": "30 days",
+            "reason": "'30 days' is said once in the recording, right after a dose with no medicine name. Check whether it applies to Metformin."
+          }
+        ],
+        "rate_limited_reruns": 0
+      },
+      "scores": {
+        "wer": 0.1167,
+        "cer": 0.0664,
+        "medications": {
+          "true_positives": 2,
+          "predicted": 2,
+          "gold": 3,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "strength_correct": 2,
+          "strength_total": 2,
+          "strength_accuracy": 1.0,
+          "false_positive_names": [],
+          "missed_names": [
+            "amlodipine"
+          ]
+        },
+        "extracted_medication_count": 3,
+        "unsupported_medications": [
+          {
+            "name": null,
+            "reasons": [
+              "No medicine name was heard for this dose. Type the medicine's name, or remove it; it cannot be signed off without a name."
+            ]
+          }
+        ],
+        "unsupported_medication_count": 1
+      }
+    }
+  ]
+}
