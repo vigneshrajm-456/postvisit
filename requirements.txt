@@ -20,3 +20,7 @@ pytest>=8.0.0
 supabase>=2.30.0
 
 faster-whisper==1.2.1  # English ASR (Whisper large-v3-turbo, MIT); Tamil stays on IndicConformer
+# Imported by api/auth.py and src/services/document_ocr_service.py but were missing.
+# [crypto] adds ES256/RS256, which Supabase now uses to sign user tokens.
+PyJWT[crypto]>=2.8.0
+Pillow>=10.0.0
