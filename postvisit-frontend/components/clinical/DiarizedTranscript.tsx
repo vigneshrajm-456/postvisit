@@ -210,7 +210,7 @@ export function DiarizedTranscript({
             </div>
           ) : filteredTurns.length === 0 ? (
             <div className="text-center py-8 text-xs text-[#5F736F]">
-              No dialogue matches "{searchQuery}".
+              No dialogue matches &ldquo;{searchQuery}&rdquo;.
             </div>
           ) : (
             filteredTurns.map((turn, idx) => {

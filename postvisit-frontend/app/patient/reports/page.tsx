@@ -235,7 +235,7 @@ export default function PatientReportsPage() {
                 {r.doctor_notes && (
                   <div className="rounded-xl bg-[#E7F5F1] p-3 text-xs text-[#123B35]">
                     <strong className="block mb-0.5 font-semibold">Doctor Annotation:</strong>
-                    "{r.doctor_notes}"
+                    &ldquo;{r.doctor_notes}&rdquo;
                   </div>
                 )}
               </div>

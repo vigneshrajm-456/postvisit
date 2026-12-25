@@ -112,16 +112,6 @@ export function AskAIDrawer({
     };
   }, [isOpen, role, consultationId, defaultContext]);
 
-  // Handle initial contextual prompt if provided
-  useEffect(() => {
-    if (isOpen && effectiveInitialPrompt && effectiveInitialPrompt.trim().length > 0) {
-      handleSend(effectiveInitialPrompt);
-    }
-  }, [isOpen, effectiveInitialPrompt]);
-
-
-  if (!isOpen) return null;
-
   const handleSend = async (messageToSend?: string) => {
     const q = (messageToSend || query).trim();
     if (!q || loading) return;
@@ -160,7 +150,8 @@ export function AskAIDrawer({
       };
 
       setMessages((prev) => [...prev, aiMsg]);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      void err;
       const errAssistantMsg: ChatMessage = {
         id: `err-${Date.now()}`,
         role: "assistant",
@@ -175,6 +166,15 @@ export function AskAIDrawer({
       setLoading(false);
     }
   };
+
+  // Handle initial contextual prompt if provided
+  useEffect(() => {
+    if (isOpen && effectiveInitialPrompt && effectiveInitialPrompt.trim().length > 0) {
+      handleSend(effectiveInitialPrompt);
+    }
+  }, [isOpen, effectiveInitialPrompt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!isOpen) return null;
 
   const handleRetry = (originalIndex: number) => {
     // Find the nearest preceding user message

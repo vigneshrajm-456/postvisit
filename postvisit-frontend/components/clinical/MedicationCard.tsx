@@ -59,7 +59,7 @@ export function MedicationCard({
                 )}
                 {med.notes && (
                   <p className="text-[11px] text-[#5F736F] italic">
-                    Note: "{med.notes}"
+                    Note: &ldquo;{med.notes}&rdquo;
                   </p>
                 )}
               </div>

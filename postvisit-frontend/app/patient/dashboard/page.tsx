@@ -122,7 +122,7 @@ export default function PatientDashboardPage() {
             <div className="space-y-3 text-xs">
               <div className="rounded-2xl bg-[#F7F9F8] p-3.5 border border-[#E3ECE9]">
                 <span className="font-semibold text-[#172B28] block mb-1">
-                  Doctor's Primary Directives:
+                  Doctor&apos;s Primary Directives:
                 </span>
                 <p className="text-[#5F736F] leading-relaxed">
                   {lastVisit?.diagnosis_summary ||

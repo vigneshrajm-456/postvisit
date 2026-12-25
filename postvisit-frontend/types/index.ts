@@ -75,7 +75,7 @@ export interface MedicalRecordData {
   recommendations?: string[];
   doctor_recommendations?: string[];
   instructions?: string[];
-  follow_up?: any;
+  follow_up?: string | { time?: string; instructions?: string };
   follow_up_instructions?: string;
   warnings?: string[];
   red_flags?: string[];
@@ -345,7 +345,7 @@ export interface PatientClinicalOverview {
   reported_symptoms: string[];
   history_of_present_illness?: string;
   clinical_findings: string[];
-  vitals: Record<string, any>;
+  vitals: Record<string, string | number | undefined>;
   medications: MedicationItem[];
   tests_ordered: string[];
   doctor_recommendations: string[];
@@ -362,7 +362,7 @@ export interface PatientClinicalOverview {
     actor_id?: string;
     actor_role?: string;
     timestamp?: string;
-    details?: any;
+    details?: Record<string, unknown>;
     action_description?: string;
   }>;
 }

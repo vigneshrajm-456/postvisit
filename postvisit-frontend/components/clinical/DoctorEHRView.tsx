@@ -429,7 +429,7 @@ export function DoctorEHRView({ patientId, consultationId, onSelectVisit }: Doct
 
           {medications.length === 0 ? (
             <div className="py-12 text-center text-xs text-[#5F736F]">
-              No active medications documented in this patient's record.
+              No active medications documented in this patient&apos;s record.
             </div>
           ) : (
             <div className="overflow-x-auto">

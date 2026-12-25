@@ -207,7 +207,7 @@ export default function DoctorLabReportsPage() {
             {selectedReport.patient_notes && (
               <div className="rounded-xl bg-[#F7F9F8] p-3 text-xs text-[#5F736F] border border-[#E3ECE9]">
                 <strong className="text-[#172B28] block mb-0.5">Patient Notes:</strong>
-                "{selectedReport.patient_notes}"
+                &ldquo;{selectedReport.patient_notes}&rdquo;
               </div>
             )}
 

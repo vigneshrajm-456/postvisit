@@ -555,7 +555,7 @@ export function AudioRecorder({
             />
           ) : (
             <div className="p-4 rounded-2xl bg-[#F7F9F8] border border-[#E3ECE9] text-xs text-[#172B28] leading-relaxed">
-              "{transcript}"
+              &ldquo;{transcript}&rdquo;
             </div>
           )}
 
@@ -610,7 +610,7 @@ export function AudioRecorder({
           <div className="flex items-start gap-2 text-xs text-[#991B1B]">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
-              <strong className="font-semibold block mb-0.5">We couldn't process this recording.</strong>
+              <strong className="font-semibold block mb-0.5">We couldn&apos;t process this recording.</strong>
               <p>{errorMessage || "Backend processing error occurred."}</p>
             </div>
           </div>
